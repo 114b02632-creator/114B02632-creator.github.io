@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>甜點小舖 • 購物+進銷存模擬系統</title>
+<style>
+:root{
+  --bg:#fff7fb; --card:#fff; --accent:#ff7ab6; --accent-2:#ffb3d1;
+  --text:#2b2b2b; --muted:#6b6b6b; --glass: rgba(255,255,255,0.75);
+  --shadow: 0 6px 18px rgba(43,43,43,0.08);
+  font-family:'Noto Sans TC', sans-serif;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:linear-gradient(180deg,var(--bg),#fff);color:var(--text);}
+header{backdrop-filter: blur(6px);background:linear-gradient(90deg, rgba(255,255,255,0.6), rgba(255,255,255,0.4));position:sticky;top:0;z-index:40;border-bottom:1px solid rgba(0,0,0,0.04);}
+.container{max-width:1100px;margin:0 auto;padding:22px}
+.nav{display:flex;align-items:center;gap:18px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700}
+.logo .mark{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:white;font-size:20px;box-shadow:var(--shadow)}
+nav ul{display:flex;gap:12px;list-style:none;margin:0;padding:0}
+nav a{color:var(--muted);text-decoration:none;padding:8px 10px;border-radius:8px}
+nav a:hover{color:var(--text);background:rgba(0,0,0,0.03)}
+.search-cart{margin-left:auto;display:flex;align-items:center;gap:12px}
+.search{display:flex;align-items:center;background:var(--glass);padding:8px;border-radius:999px;gap:8px;border:1px solid rgba(0,0,0,0.04)}
+.search input{border:none;background:transparent;outline:none;width:220px}
+.cart-btn{position:relative}
+.cart-count{position:absolute;right:-6px;top:-6px;background:var(--accent);color:white;border-radius:999px;padding:4px 7px;font-size:12px}
+main{padding:28px 0}
+.hero{display:grid;grid-template-columns:1fr 420px;gap:24px;align-items:center}
+.hero-card{background:var(--card);padding:28px;border-radius:18px;box-shadow:var(--shadow);}
+.hero h1{margin:0 0 12px;font-size:28px}
+.hero p{margin:0 0 18px;color:var(--muted)}
+.cta{display:inline-block;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#fff;padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:600}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.product{background:var(--card);border-radius:14px;padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.img-placeholder{width:100%;height:160px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--card);background:linear-gradient(135deg, rgba(255,122,182,0.95), rgba(255,179,209,0.95));}
+.img-placeholder.small{width:64px;height:64px;border-radius:8px;font-size:13px}
+.meta{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.meta .name{font-weight:700}
+.price{font-weight:700;color:var(--accent)}
+.add{margin-top:12px;padding:10px;border-radius:10px;border:none;background:linear-gradient(90deg,#ffd6ea,#ffb3d1);cursor:pointer}
+footer{padding:30px 0;border-top:1px solid rgba(0,0,0,0.03);margin-top:40px}
+.footer-grid{display:flex;gap:40px;flex-wrap:wrap}
+.cart-panel{position:fixed;right:20px;top:80px;width:360px;background:var(--card);border-radius:14px;padding:16px;box-shadow:0 18px 40px rgba(0,0,0,0.12);max-height:70vh;overflow:auto;transform:translateX(120%);transition:transform .28s ease;z-index:60}
+.cart-panel.open{transform:translateX(0)}
+.cart-item{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px dashed rgba(0,0,0,0.04)}
+.cart-item .thumb{width:64px;height:64px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--card);background:linear-gradient(135deg, rgba(255,122,182,0.95), rgba(255,179,209,0.95));}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{border:none;padding:6px;border-radius:6px;background:#f2f2f2}
+#adminPanel{display:none;background:var(--card);padding:16px;border-radius:14px;box-shadow:var(--shadow);margin-top:24px}
+#adminPanel table{width:100%;border-collapse:collapse}
+#adminPanel th,#adminPanel td{border:1px solid #ccc;padding:6px;text-align:center}
+#adminPanel th{background:var(--accent-2);color:white}
+.toggleAdmin{margin-left:12px;padding:6px 12px;border:none;border-radius:8px;background:var(--accent);color:white;cursor:pointer}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.search input{width:120px}.cart-panel{right:12px;width:92vw}}
+</style>
+</head>
+<body>
+<header>
+<div class="container nav">
+  <div class="logo"><div class="mark">甜</div><div>甜點小舖</div></div>
+  <nav>
+    <ul>
+      <li><a href="#">首頁</a></li>
+      <li><a href="#products">商品</a></li>
+      <li><a href="#about">關於我們</a></li>
+      <li><a href="#contact">聯絡</a></li>
+    </ul>
+  </nav>
+  <div class="search-cart">
+    <div class="search"><input id="searchInput" placeholder="搜尋甜點..."></div>
+    <button class="cart-btn" id="cartBtn"><span class="cart-count" id="cartCount">0</span></button>
+    <button class="toggleAdmin" id="toggleAdminBtn">管理系統</button>
+  </div>
+</div>
+</header>
+
+<main class="container">
+<section class="hero">
+  <div class="hero-card">
+    <h1>每日手作甜點，療癒每一口</h1>
+    <p>結帳後自動更新庫存，管理區顯示銷售紀錄與總營收。</p>
+    <a class="cta" href="#products">立即選購</a>
+  </div>
+  <div class="hero-card" style="text-align:center">
+    <div class="img-placeholder" style="height:220px;border-radius:12px">甜點展示</div>
+  </div>
+</section>
+
+<section id="products" style="margin-top:26px">
+<h2>熱銷商品</h2>
+<div class="product-grid" id="productGrid"></div>
+</section>
+
+<section id="adminPanel">
+<h2>進銷存管理系統</h2>
+<h3>庫存與價格</h3>
+<table id="inventoryTable">
+<thead><tr><th>商品</th><th>價格</th><th>庫存</th></tr></thead>
+<tbody></tbody>
+</table>
+<h3>銷售紀錄</h3>
+<table id="salesTable">
+<thead><tr><th>時間</th><th>商品</th><th>數量</th><th>金額</th></tr></thead>
+<tbody></tbody>
+</table>
+<p>總營收：NT$<span id="totalRevenue">0</span></p>
+</section>
+
+<aside class="cart-panel" id="cartPanel">
+<h3>購物車</h3>
+<div id="cartItems"></div>
+<div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+<div>總計：<strong id="cartTotal">NT$0</strong></div>
+<button style="padding:10px 14px;border-radius:10px;border:none;background:var(--accent);color:#fff" id="checkoutBtn">結帳</button>
+</div>
+</aside>
+
+<footer>
+<div class="container">
+<div class="footer-grid">
+<div><h4>甜點小舖</h4><p style="max-width:380px;color:var(--muted)">我們用心製作每一份甜點。</p></div>
+<div><h4>客服</h4><p style="color:var(--muted)">電話：02-1234-5678</p></div>
+</div>
+</div>
+</footer>
+
+<script>
+let products=[
+  {id:1,name:'草莓千層',price:420,stock:10},
+  {id:2,name:'檸檬塔',price:160,stock:15},
+  {id:3,name:'巧克力慕斯',price:220,stock:12},
+  {id:4,name:'馬卡龍禮盒(6入)',price:380,stock:8},
+  {id:5,name:'抹茶乳酪',price:240,stock:10},
+  {id:6,name:'黑糖奶凍',price:130,stock:20}
+];
+let cart=[];
+let sales=[];
+
+function renderProducts(list){
+  const grid=document.getElementById('productGrid');
+  grid.innerHTML='';
+  list.forEach(p=>{
+    const card=document.createElement('div');card.className='product';
+    card.innerHTML=`<div class="img-placeholder">${p.name}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div class="meta"><div class="name">${p.name}</div></div>
+      <div class="price">NT$${p.price}</div>
+    </div>
+    <button class="add" data-id="${p.id}">加入購物車</button>`;
+    grid.appendChild(card);
+  });
+}
+
+function updateCart(){
+  const cartCount=document.getElementById('cartCount');
+  const cartItemsEl=document.getElementById('cartItems');
+  const cartTotalEl=document.getElementById('cartTotal');
+  cartCount.textContent=cart.reduce((a,b)=>a+b.qty,0);
+  cartItemsEl.innerHTML='';
+  let total=0;
+  cart.forEach(item=>{
+    total+=item.price*item.qty;
+    const div=document.createElement('div');div.className='cart-item';
+    div.innerHTML=`<div class="thumb small">${item.name.slice(0,2)}</div>
+      <div style="flex:1"><div style="font-weight:700">${item.name}</div><div style="color:var(--muted);font-size:13px">NT$${item.price} x ${item.qty}</div></div>
+      <div class="qty"><button data-op="minus" data-id="${item.id}">-</button><div>${item.qty}</div><button data-op="plus" data-id="${item.id}">+</button></div>`;
+    cartItemsEl.appendChild(div);
+  });
+  cartTotalEl.textContent='NT$'+total;
+}
+
+function updateAdmin(){
+  const invTbody=document.querySelector('#inventoryTable tbody');
+  invTbody.innerHTML='';
+  products.forEach(p=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${p.name}</td><td contenteditable='true' data-id='${p.id}' data-type='price'>${p.price}</td><td contenteditable='true' data-id='${p.id}' data-type='stock'>${p.stock}</td>`;
+    invTbody.appendChild(tr);
+  });
+  const salesTbody=document.querySelector('#salesTable tbody');
+  salesTbody.innerHTML='';
+  let revenue=0;
+  sales.forEach(s=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${s.time}</td><td>${s.name}</td><td>${s.qty}</td><td>NT$${s.qty*s.price}</td>`;
+    salesTbody.appendChild(tr);
+    revenue+=s.qty*s.price;
+  });
+  document.getElementById('totalRevenue').textContent=revenue;
+}
+
+document.addEventListener('click',e=>{
+  if(e.target.classList.contains('add')){
+    const id=Number(e.target.dataset.id);
+    const p=products.find(x=>x.id===id);
+    const cartItem=cart.find(x=>x.id===id);
+    if(p.stock>0){
+      if(cartItem) cartItem.qty++; else cart.push({...p,qty:1});
+      updateCart();
+    }
+  }
+  if(e.target.dataset.op){
+    const id=Number(e.target.dataset.id);
+    const item=cart.find(x=>x.id===id);
+    if(e.target.dataset.op==='plus'){if(products.find(p=>p.id===id).stock>item.qty)item.qty++;}
+    if(e.target.dataset.op==='minus'){item.qty--; if(item.qty<=0)cart=cart.filter(c=>c.id!==id);}
+    updateCart();
+  }
+});
+
+document.getElementById('cartBtn').addEventListener('click',()=>{document.getElementById('cartPanel').classList.toggle('open');});
+document.getElementById('toggleAdminBtn').addEventListener('click',()=>{document.getElementById('adminPanel').style.display=document.getElementById('adminPanel').style.display==='none'?'block':'none';});
+
+document.getElementById('checkoutBtn').addEventListener('click',()=>{
+  if(cart.length===0){alert('購物車是空的！'); return;}
+  const now=new Date().toLocaleString();
+  cart.forEach(item=>{
+    const p=products.find(x=>x.id===item.id);
+    p.stock-=item.qty;
+    sales.push({time:now,name:item.name,qty:item.qty,price:item.price});
+  });
+  cart=[]; updateCart(); updateAdmin(); alert('模擬結帳完成！');
+});
+
+document.getElementById('inventoryTable').addEventListener('input',e=>{
+  const id=Number(e.target.dataset.id);
+  const type=e.target.dataset.type;
+  const p=products.find(x=>x.id===id);
+  if(type==='price') p.price=Number(e.target.textContent);
+  if(type==='stock') p.stock=Number(e.target.textContent);
+  updateCart(); updateAdmin();
+});
+
+renderProducts(products);
+updateCart();
+updateAdmin();
+
+</script>
+</body>
+</html>
